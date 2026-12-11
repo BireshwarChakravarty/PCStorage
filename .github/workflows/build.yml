@@ -1,0 +1,71 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  mac:
+    name: Mac app (build + tests)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift version
+        run: swift --version
+      - name: Unit tests (core logic)
+        working-directory: mac
+        run: swift test
+      - name: Build app bundle
+        working-directory: mac
+        run: ./build.sh
+      - name: Zip app
+        working-directory: mac/build
+        run: ditto -c -k --keepParent "PC Storage.app" PC-Storage-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PC-Storage-mac
+          path: mac/build/PC-Storage-mac.zip
+
+  windows:
+    name: Windows scripts (Windows PowerShell 5.1 checks)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse scripts with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $failed = $false
+          foreach ($f in Get-ChildItem windows\*.ps1) {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$errors)
+            if ($errors) { $failed = $true; $errors | ForEach-Object { Write-Host "$($f.Name): $_" } }
+            else { Write-Host "$($f.Name): OK" }
+          }
+          if ($failed) { exit 1 }
+      - name: Compile the Bonjour advertiser with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $text = Get-Content -Raw windows\PCStorage-Advertise.ps1
+          $m = [regex]::Match($text, "(?s)\`$source = @'\r?\n(.*?)\r?\n'@")
+          if (-not $m.Success) { throw 'C# block not found' }
+          Add-Type -TypeDefinition $m.Groups[1].Value -Language CSharp
+          Write-Host "Compiled [PcsDnsSd]"
+      - name: Register a test Bonjour service (smoke test)
+        shell: powershell
+        run: |
+          $text = Get-Content -Raw windows\PCStorage-Advertise.ps1
+          $m = [regex]::Match($text, "(?s)\`$source = @'\r?\n(.*?)\r?\n'@")
+          Add-Type -TypeDefinition $m.Groups[1].Value -Language CSharp
+          $r = [PcsDnsSd]::Register(1, 'pcstorage-ci', '_smb._tcp', [System.Net.Dns]::GetHostName(), 445, $null, $null)
+          Write-Host "DnsServiceRegister returned $r (0 = accepted)"
+          Start-Sleep -Seconds 5
+          $e = [PcsDnsSd]::NextEvent(); while ($e) { Write-Host $e; $e = [PcsDnsSd]::NextEvent() }
+      - name: PSScriptAnalyzer (errors only)
+        shell: powershell
+        run: |
+          Install-PackageProvider -Name NuGet -Force -Scope CurrentUser | Out-Null
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $issues = Invoke-ScriptAnalyzer -Path windows -Severity Error
+          $issues | Format-Table -AutoSize
+          if ($issues) { exit 1 }

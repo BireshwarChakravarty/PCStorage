@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>PC Storage</string>
+	<key>CFBundleExecutable</key>
+	<string>PCStorage</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.pcstorage.mac</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>PC Storage</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<!-- Menu bar app: no Dock icon. -->
+	<key>LSUIElement</key>
+	<true/>
+	<!-- Needed on macOS 15+ to reach the PC and send Wake-on-LAN on the local network. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>PC Storage connects to your Windows PC on your home network to use its drives, and can wake it up when you need them.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_smb._tcp</string>
+	</array>
+	<key>NSHumanReadableCopyright</key>
+	<string>PC Storage for Mac</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>

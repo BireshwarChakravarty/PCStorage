@@ -1,0 +1,6 @@
+.build/
+mac/.build/
+mac/build/
+*.xcodeproj/xcuserdata/
+.DS_Store
+.swiftpm/
