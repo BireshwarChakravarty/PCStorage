@@ -61,6 +61,9 @@ jobs:
           Write-Host "DnsServiceRegister returned $r (0 = accepted)"
           Start-Sleep -Seconds 5
           $e = [PcsDnsSd]::NextEvent(); while ($e) { Write-Host $e; $e = [PcsDnsSd]::NextEvent() }
+      - name: End-to-end setup test (account, share, SMB sign-in, Bonjour, uninstall)
+        shell: powershell
+        run: .\windows\tests\Test-Setup.ps1
       - name: PSScriptAnalyzer (errors only)
         shell: powershell
         run: |

@@ -805,6 +805,9 @@ function Show-Menu {
 # ----------------------------------------------------------------------------
 # Entry point
 # ----------------------------------------------------------------------------
+# Dot-sourcing (". .\PCStorage-Setup.ps1") only loads the functions (used by tests).
+if ($MyInvocation.InvocationName -eq '.') { return }
+
 Assert-Admin
 switch ($Action) {
     'Menu'      { Show-Menu }

@@ -138,7 +138,7 @@ enum Reachability {
             }
             let connection = NWConnection(to: endpoint, using: .tcp)
             let once = OnceFlag()
-            func finish(_ result: Result?) {
+            @Sendable func finish(_ result: Result?) {
                 guard once.claim() else { return }
                 connection.cancel()
                 continuation.resume(returning: result)
