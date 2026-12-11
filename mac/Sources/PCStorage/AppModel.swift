@@ -122,7 +122,11 @@ final class AppModel: ObservableObject {
     private func tick() async {
         refreshMounts()
         await refreshCapacities()
-        await moveFinishedDownloads()
+        if config.autoMoveDownloads {
+            await moveFinishedDownloads()
+        } else if !config.downloadsShare.isEmpty {
+            await prepareDownloadsFolder()   // keeps "PC Downloads" pointing at a real folder
+        }
         guard config.isConfigured, config.autoReconnect, !isConnecting, Date() >= nextAutomaticAttempt else { return }
         let missing = config.enabledShares.filter { mountPath(of: $0.name) == nil && !manuallyDisconnected.contains($0.name) }
         if !missing.isEmpty {
@@ -406,22 +410,27 @@ final class AppModel: ObservableObject {
     // MARK: - Downloads
 
     /// Creates the "Downloads" folder on the chosen PC drive (if the drive is connected).
+    /// Runs off the main thread with a timeout, so a vanished PC can't freeze the app.
     @discardableResult
-    func prepareDownloadsFolder() -> URL? {
+    func prepareDownloadsFolder() async -> URL? {
         guard !config.downloadsShare.isEmpty, let mount = mountPath(of: config.downloadsShare) else { return nil }
         let url = URL(fileURLWithPath: mount).appendingPathComponent("Downloads", isDirectory: true)
-        do {
-            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-            return url
-        } catch {
-            message = "Could not create the Downloads folder on \(config.downloadsShare): \(error.localizedDescription)"
-            return nil
+        let error = await withTimeout(seconds: 10) { () -> String? in
+            do {
+                try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+                return ""
+            } catch {
+                return error.localizedDescription
+            }
         }
+        if error == "" { return url }
+        message = "Could not open the Downloads folder on \(config.downloadsShare): \(error ?? "the PC did not answer")"
+        return nil
     }
 
     /// Moves finished files from ~/Downloads to the PC (when enabled and connected).
     func moveFinishedDownloads() async {
-        guard config.autoMoveDownloads, !isMovingDownloads, let destination = prepareDownloadsFolder() else { return }
+        guard config.autoMoveDownloads, !isMovingDownloads, let destination = await prepareDownloadsFolder() else { return }
         isMovingDownloads = true
         defer { isMovingDownloads = false }
 

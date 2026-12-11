@@ -67,12 +67,18 @@ Assert-True (Test-Path "$folder\hello-from-ci.txt") 'file written over SMB lande
 
 Write-Host '--- Bonjour task'
 Install-Advertiser
-Start-Sleep -Seconds 15
+$logPath = Join-Path $Script:AppDir 'advertise.log'
+$log = ''
+for ($i = 0; $i -lt 30; $i++) {
+    Start-Sleep -Seconds 2
+    if (Test-Path $logPath) { $log = Get-Content $logPath -Raw }
+    if ($log -match 'registration 1 completed') { break }
+}
 $task = Get-ScheduledTask -TaskName $Script:TaskName -TaskPath $Script:TaskPath
 Assert-True ($task.State -eq 'Running') "advertiser task is running (state: $($task.State))"
-$log = Get-Content (Join-Path $Script:AppDir 'advertise.log') -Raw
 Write-Host $log
 Assert-True ($log -match 'registration 1 completed with status 0') 'SMB service registered over mDNS'
+if ($log -match 'registration [23] completed with status 0') { Write-Host 'INFO: device-info (server icon) registered' } else { Write-Host 'INFO: device-info (server icon) not registered; optional' }
 
 Write-Host '--- info + status'
 Show-ConnectionInfo (Get-State)

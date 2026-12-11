@@ -159,11 +159,13 @@ struct SettingsView: View {
                 Text("A “Downloads” folder on \(draft.downloadsShare) appears as ~/\(draft.linkFolderName)/\(LinkFolder.downloadsLinkName). Pick it as the download location in Chrome or Firefox (Settings › Downloads), or in any Save dialog.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Button("Show the PC Downloads Folder") {
-                    if let url = model.prepareDownloadsFolder() {
-                        NSWorkspace.shared.activateFileViewerSelecting([url])
-                    } else {
-                        findStatus = "Connect \(draft.downloadsShare) first (Save & Connect)."
-                        findFailed = true
+                    Task {
+                        if let url = await model.prepareDownloadsFolder() {
+                            NSWorkspace.shared.activateFileViewerSelecting([url])
+                        } else {
+                            findStatus = "Save & Connect first, so \(draft.downloadsShare) is connected."
+                            findFailed = true
+                        }
                     }
                 }
                 .disabled(model.mountPath(of: draft.downloadsShare) == nil)

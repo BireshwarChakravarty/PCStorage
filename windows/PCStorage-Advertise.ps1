@@ -128,12 +128,16 @@ $r1 = [PcsDnsSd]::Register(1, $hostName, '_smb._tcp', $hostName, 445, $null, $nu
 if ($r1 -ne 0) { Write-Log "SMB advertisement failed to start (code $r1)." } else { Write-Log 'SMB advertisement requested.' }
 
 # 2) Optional: device info so Finder shows a server icon instead of a generic one.
+#    The port of this record is not used; some Windows builds reject port 0.
 $r2 = [PcsDnsSd]::Register(2, $hostName, '_device-info._tcp', $hostName, 0, [string[]]@('model'), [string[]]@('RackMac'))
-if ($r2 -ne 0) { Write-Log "Device-info advertisement not started (code $r2); harmless." }
+if ($r2 -ne 0) {
+    $r2 = [PcsDnsSd]::Register(3, $hostName, '_device-info._tcp', $hostName, 445, [string[]]@('model'), [string[]]@('RackMac'))
+}
+if ($r2 -ne 0) { Write-Log "Device-info advertisement not started (code $r2); harmless (only affects the icon)." }
 
 # Keep the process alive: registrations end when it exits.
 while ($true) {
     $e = [PcsDnsSd]::NextEvent()
     while ($null -ne $e) { Write-Log $e; $e = [PcsDnsSd]::NextEvent() }
-    Start-Sleep -Seconds 30
+    Start-Sleep -Seconds 5
 }
