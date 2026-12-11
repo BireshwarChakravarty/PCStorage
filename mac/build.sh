@@ -20,6 +20,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/PCStorage" "$APP/Contents/MacOS/PCStorage"
 cp Support/Info.plist "$APP/Contents/Info.plist"
+cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 echo "==> Signing (ad-hoc, for this Mac)…"
@@ -37,6 +38,7 @@ if [[ "${1:-}" == "--install" ]]; then
   echo "==> Installing to /Applications…"
   rm -rf "/Applications/${APP_NAME}.app"
   cp -R "$APP" "/Applications/"
+  touch "/Applications/${APP_NAME}.app"   # make Finder pick up the icon
   open "/Applications/${APP_NAME}.app"
   echo "==> Done. Look for the drive icon in the menu bar."
 fi

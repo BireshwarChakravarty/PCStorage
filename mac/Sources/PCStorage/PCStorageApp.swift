@@ -55,11 +55,22 @@ enum Windows {
 
     private static func show<Content: View>(id: String, title: String, size: NSSize, @ViewBuilder content: () -> Content) {
         if let window = open[id] {
+            NSApp.setActivationPolicy(.regular)
             window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
             return
         }
         let window = NSWindow(contentViewController: NSHostingController(rootView: content()))
+        // While a window is open, show the app in the Dock and the app switcher so the
+        // window is easy to find; go back to menu-bar-only once the last one closes.
+        NSApp.setActivationPolicy(.regular)
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
+            Task { @MainActor in
+                if !open.values.contains(where: { $0 !== window && $0.isVisible }) {
+                    NSApp.setActivationPolicy(.accessory)
+                }
+            }
+        }
         window.title = title
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.setContentSize(size)

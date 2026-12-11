@@ -19,6 +19,13 @@ jobs:
       - name: Build app bundle
         working-directory: mac
         run: ./build.sh
+      - name: Check the app icon is readable by macOS
+        working-directory: mac
+        run: |
+          iconutil -c iconset -o "$RUNNER_TEMP/AppIcon.iconset" Support/AppIcon.icns
+          ls "$RUNNER_TEMP/AppIcon.iconset"
+          test -f "build/PC Storage.app/Contents/Resources/AppIcon.icns"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIconFile" "build/PC Storage.app/Contents/Info.plist"
       - name: Zip app
         working-directory: mac/build
         run: ditto -c -k --keepParent "PC Storage.app" PC-Storage-mac.zip

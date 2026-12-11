@@ -8,6 +8,10 @@
 	<string>PC Storage</string>
 	<key>CFBundleExecutable</key>
 	<string>PCStorage</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>local.pcstorage.mac</string>
 	<key>CFBundleInfoDictionaryVersion</key>
@@ -24,7 +28,7 @@
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
-	<!-- Menu bar app: no Dock icon. -->
+	<!-- Menu bar app: no Dock icon, except while one of its windows is open. -->
 	<key>LSUIElement</key>
 	<true/>
 	<!-- Needed on macOS 15+ to reach the PC and send Wake-on-LAN on the local network. -->
