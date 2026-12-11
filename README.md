@@ -76,9 +76,13 @@ cd mac
 ```
 
 This builds **PC Storage.app**, copies it to `/Applications` and opens it. A drive icon
-appears in the menu bar. (Every push also builds a zipped app in GitHub Actions under
-*Build › Artifacts*. A downloaded copy is unsigned, so right-click › Open it the first
-time.)
+appears in the menu bar. Building on your own Mac is the smoothest route: the app is
+signed for that Mac and opens without warnings.
+
+Alternative: every push builds a zipped app in GitHub Actions (*Actions › Build ›
+Artifacts › PC-Storage-mac*). That copy isn't notarized, so macOS blocks it the first
+time. Open it once, then go to **System Settings › Privacy & Security** and click
+**Open Anyway**.
 
 Then, in the **Settings** window (it opens automatically the first time):
 
