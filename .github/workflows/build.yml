@@ -27,6 +27,25 @@ jobs:
           name: PC-Storage-mac
           path: mac/build/PC-Storage-mac.zip
 
+  mac-clt:
+    name: Mac app with Command Line Tools only (no Xcode)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with the Command Line Tools toolchain
+        working-directory: mac
+        run: |
+          if [ ! -d /Library/Developer/CommandLineTools/usr/bin ]; then echo "No Command Line Tools on this runner; skipping."; exit 0; fi
+          export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+          swift --version
+          ls /Library/Developer/CommandLineTools/SDKs || true
+          grep -l "macro State()" /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks/SwiftUI.framework/Modules/SwiftUI.swiftmodule/*.swiftinterface 2>/dev/null && echo "This SDK declares @State as a macro" || echo "This SDK has @State as a property wrapper"
+          ./build.sh
+
   windows:
     name: Windows scripts (Windows PowerShell 5.1 checks)
     runs-on: windows-latest

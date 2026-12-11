@@ -6,24 +6,27 @@ struct SettingsView: View {
     @ObservedObject var model: AppModel
     @StateObject private var browser = ServerBrowser()
 
-    // Editable copy of the settings; saved with the Save button.
-    @State private var draft = AppConfig()
-    @State private var password = ""
-    @State private var hasSavedPassword = false
-    @State private var newShareName = ""
-    @State private var detectedIPv4: String?
+    // Editable copy of the settings, kept in an ObservableObject rather than in
+    // @State: on newer SDKs @State is a macro whose plugin ships only with full
+    // Xcode, so @State would stop the app from building with just the Command
+    // Line Tools.
+    @StateObject private var form = SettingsForm()
 
-    @State private var busy = false
-    @State private var findStatus: String?
-    @State private var findFailed = false
-    @State private var saveStatus: String?
-
-    @State private var launchAtLogin = Tweaks.launchAtLogin
-    @State private var dsStoreOff = Tweaks.isDSStoreDisabled()
-    @State private var nsmbApplied = Tweaks.nsmbApplied
-    @State private var serversOnDesktop = AppModel.showsServersOnDesktop
-    @State private var tweakStatus: String?
-    @State private var loaded = false
+    private var draft: AppConfig { get { form.draft } nonmutating set { form.draft = newValue } }
+    private var password: String { get { form.password } nonmutating set { form.password = newValue } }
+    private var hasSavedPassword: Bool { get { form.hasSavedPassword } nonmutating set { form.hasSavedPassword = newValue } }
+    private var newShareName: String { get { form.newShareName } nonmutating set { form.newShareName = newValue } }
+    private var detectedIPv4: String? { get { form.detectedIPv4 } nonmutating set { form.detectedIPv4 = newValue } }
+    private var busy: Bool { get { form.busy } nonmutating set { form.busy = newValue } }
+    private var findStatus: String? { get { form.findStatus } nonmutating set { form.findStatus = newValue } }
+    private var findFailed: Bool { get { form.findFailed } nonmutating set { form.findFailed = newValue } }
+    private var saveStatus: String? { get { form.saveStatus } nonmutating set { form.saveStatus = newValue } }
+    private var launchAtLogin: Bool { get { form.launchAtLogin } nonmutating set { form.launchAtLogin = newValue } }
+    private var dsStoreOff: Bool { get { form.dsStoreOff } nonmutating set { form.dsStoreOff = newValue } }
+    private var nsmbApplied: Bool { get { form.nsmbApplied } nonmutating set { form.nsmbApplied = newValue } }
+    private var serversOnDesktop: Bool { get { form.serversOnDesktop } nonmutating set { form.serversOnDesktop = newValue } }
+    private var tweakStatus: String? { get { form.tweakStatus } nonmutating set { form.tweakStatus = newValue } }
+    private var loaded: Bool { get { form.loaded } nonmutating set { form.loaded = newValue } }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -64,7 +67,7 @@ struct SettingsView: View {
     private var pcSection: some View {
         Section {
             HStack {
-                TextField("PC name or IP address", text: $draft.host, prompt: Text("e.g. DESKTOP-1A2B3C or 192.168.1.20"))
+                TextField("PC name or IP address", text: $form.draft.host, prompt: Text("e.g. DESKTOP-1A2B3C or 192.168.1.20"))
                 if !browser.names.isEmpty {
                     Menu("Found on Network") {
                         ForEach(browser.names, id: \.self) { name in
@@ -74,8 +77,8 @@ struct SettingsView: View {
                     .fixedSize()
                 }
             }
-            TextField("Account", text: $draft.username, prompt: Text("the account made by the Windows setup, e.g. macstorage"))
-            SecureField("Password", text: $password, prompt: Text(hasSavedPassword ? "Saved in Keychain (type to change)" : "Password"))
+            TextField("Account", text: $form.draft.username, prompt: Text("the account made by the Windows setup, e.g. macstorage"))
+            SecureField("Password", text: $form.password, prompt: Text(hasSavedPassword ? "Saved in Keychain (type to change)" : "Password"))
             HStack {
                 Button("Find Drives") { Task { await findDrives() } }
                     .disabled(busy || draft.host.isEmpty || draft.username.isEmpty)
@@ -99,7 +102,7 @@ struct SettingsView: View {
             if draft.shares.isEmpty {
                 Text("Click “Find Drives”, or add a drive by its share name.").foregroundStyle(.secondary)
             }
-            ForEach($draft.shares) { $share in
+            ForEach($form.draft.shares) { $share in
                 HStack {
                     Toggle(isOn: $share.enabled) { Label(share.name, systemImage: "externaldrive") }
                     Spacer()
@@ -110,7 +113,7 @@ struct SettingsView: View {
                 }
             }
             HStack {
-                TextField("Add a drive by name", text: $newShareName)
+                TextField("Add a drive by name", text: $form.newShareName)
                 Button("Add") {
                     let name = newShareName.trimmingCharacters(in: .whitespaces)
                     guard !name.isEmpty, !draft.shares.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else { return }
@@ -127,11 +130,11 @@ struct SettingsView: View {
 
     private var wakeSection: some View {
         Section {
-            TextField("PC wake address (MAC)", text: $draft.macAddress, prompt: Text("filled in by “Find Drives”, e.g. A4:BB:6D:01:02:03"))
+            TextField("PC wake address (MAC)", text: $form.draft.macAddress, prompt: Text("filled in by “Find Drives”, e.g. A4:BB:6D:01:02:03"))
             if !draft.macAddress.isEmpty && MACAddress(draft.macAddress) == nil {
                 Text("That doesn't look like a MAC address (six pairs like A4:BB:6D:01:02:03).").font(.caption).foregroundStyle(.red)
             }
-            Toggle("Wake the PC automatically when the Mac needs the drives", isOn: $draft.wakeOnConnect)
+            Toggle("Wake the PC automatically when the Mac needs the drives", isOn: $form.draft.wakeOnConnect)
             Button("Send Wake Signal Now") {
                 if let mac = MACAddress(draft.macAddress) {
                     let sent = WakeOnLAN.send(mac: mac, lastKnownIPv4: draft.lastKnownIPv4)
@@ -149,7 +152,7 @@ struct SettingsView: View {
 
     private var downloadsSection: some View {
         Section {
-            Picker("Downloads drive", selection: $draft.downloadsShare) {
+            Picker("Downloads drive", selection: $form.draft.downloadsShare) {
                 Text("None").tag("")
                 ForEach(draft.shares.filter(\.enabled)) { share in
                     Text(share.name).tag(share.name)
@@ -169,9 +172,9 @@ struct SettingsView: View {
                     }
                 }
                 .disabled(model.mountPath(of: draft.downloadsShare) == nil)
-                Toggle("Move finished downloads from ~/Downloads to the PC", isOn: $draft.autoMoveDownloads)
+                Toggle("Move finished downloads from ~/Downloads to the PC", isOn: $form.draft.autoMoveDownloads)
                 if draft.autoMoveDownloads {
-                    Stepper(value: $draft.autoMoveMinimumMB, in: 0...100_000, step: 100) {
+                    Stepper(value: $form.draft.autoMoveMinimumMB, in: 0...100_000, step: 100) {
                         Text(draft.autoMoveMinimumMB == 0 ? "Move every finished download" : "Only files of \(draft.autoMoveMinimumMB) MB or more")
                     }
                     Text("Works with every browser, including Safari (which cannot reliably save straight to network drives). Files are moved after they stop changing; the Mac copy is deleted only after the PC copy is checked.")
@@ -185,18 +188,18 @@ struct SettingsView: View {
 
     private var behaviourSection: some View {
         Section("Behavior") {
-            Toggle("Connect the drives when PC Storage starts", isOn: $draft.autoMount)
-            Toggle("Reconnect automatically (after sleep, network changes, or a dropped drive)", isOn: $draft.autoReconnect)
-            Toggle("Open PC Storage when I log in", isOn: $launchAtLogin)
+            Toggle("Connect the drives when PC Storage starts", isOn: $form.draft.autoMount)
+            Toggle("Reconnect automatically (after sleep, network changes, or a dropped drive)", isOn: $form.draft.autoReconnect)
+            Toggle("Open PC Storage when I log in", isOn: $form.launchAtLogin)
                 .onChange(of: launchAtLogin) { value in
                     do { try Tweaks.setLaunchAtLogin(value) } catch {
                         tweakStatus = "Could not change login item: \(error.localizedDescription). Move the app to /Applications and try again."
                         launchAtLogin = Tweaks.launchAtLogin
                     }
                 }
-            Toggle("Keep a folder of links to the drives in my home folder", isOn: $draft.linkFolderEnabled)
+            Toggle("Keep a folder of links to the drives in my home folder", isOn: $form.draft.linkFolderEnabled)
             if draft.linkFolderEnabled {
-                TextField("Folder name", text: $draft.linkFolderName)
+                TextField("Folder name", text: $form.draft.linkFolderName)
             }
         }
     }
@@ -204,7 +207,7 @@ struct SettingsView: View {
     private var finderSection: some View {
         Section {
             Button("Show PC Drives in the Finder Sidebar…") { Windows.showSidebarHelp() }
-            Toggle("Show connected PC drives on the Desktop", isOn: $serversOnDesktop)
+            Toggle("Show connected PC drives on the Desktop", isOn: $form.serversOnDesktop)
                 .onChange(of: serversOnDesktop) { value in
                     Task { await model.setShowServersOnDesktop(value) }
                 }
@@ -217,7 +220,7 @@ struct SettingsView: View {
 
     private var performanceSection: some View {
         Section {
-            Toggle("Don't create .DS_Store files on PC drives (faster browsing)", isOn: $dsStoreOff)
+            Toggle("Don't create .DS_Store files on PC drives (faster browsing)", isOn: $form.dsStoreOff)
                 .onChange(of: dsStoreOff) { value in
                     Task {
                         let ok = await Tweaks.setDSStoreDisabled(value)
@@ -333,6 +336,26 @@ struct SettingsView: View {
         saveStatus = "Saved."
         Task { await model.connectAll(reason: .user) }
     }
+}
+
+/// Editable state of the Settings window.
+@MainActor
+final class SettingsForm: ObservableObject {
+    @Published var draft: AppConfig = AppConfig()
+    @Published var password: String = ""
+    @Published var hasSavedPassword: Bool = false
+    @Published var newShareName: String = ""
+    @Published var detectedIPv4: String? = nil
+    @Published var busy: Bool = false
+    @Published var findStatus: String? = nil
+    @Published var findFailed: Bool = false
+    @Published var saveStatus: String? = nil
+    @Published var launchAtLogin: Bool = Tweaks.launchAtLogin
+    @Published var dsStoreOff: Bool = Tweaks.isDSStoreDisabled()
+    @Published var nsmbApplied: Bool = Tweaks.nsmbApplied
+    @Published var serversOnDesktop: Bool = AppModel.showsServersOnDesktop
+    @Published var tweakStatus: String? = nil
+    @Published var loaded: Bool = false
 }
 
 /// Explains how to make the PC drives appear in the Finder sidebar. macOS offers
