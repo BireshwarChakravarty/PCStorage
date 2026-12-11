@@ -240,7 +240,7 @@ function Initialize-MacAccount($State) {
     } else {
         $pw = Read-NewPassword
         New-LocalUser -Name $name -Password $pw -FullName 'PC Storage (Mac)' `
-            -Description 'Used by the Mac to reach shared drives (PC Storage for Mac)' `
+            -Description 'Mac access to shared drives (PC Storage)' `
             -PasswordNeverExpires -UserMayNotChangePassword -AccountNeverExpires | Out-Null
         $State.CreatedUser = $true
         Write-Ok "Created local account '$name'."

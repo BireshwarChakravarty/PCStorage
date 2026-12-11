@@ -31,16 +31,18 @@ $vols = @(Get-CandidateVolumes)
 Assert-True ($vols.Count -ge 1) "found $($vols.Count) volume(s)"
 Assert-True (@($vols | Where-Object IsSystem).Count -eq 1) 'system drive identified'
 
-Write-Host '--- account'
+Write-Host '--- account (through the same code path as the interactive setup)'
+function Read-Host { param([string]$Prompt, [switch]$AsSecureString) Write-Host "   (test) $Prompt"; return $user }
+function Read-NewPassword { return (ConvertTo-SecureString $plain -AsPlainText -Force) }
 $state = Get-State
-$secure = ConvertTo-SecureString $plain -AsPlainText -Force
-New-LocalUser -Name $user -Password $secure -PasswordNeverExpires -UserMayNotChangePassword -AccountNeverExpires | Out-Null
-Add-LocalGroupMember -SID $Script:SidUsersGroup -Member $user
-Set-HiddenFromSignInScreen $user
-$state.UserName = $user
-$state.CreatedUser = $true
-Save-State $state
+$created = Initialize-MacAccount $state
+Remove-Item Function:\Read-Host
+Assert-True ($created -eq $user) 'Initialize-MacAccount returned the account name'
 Assert-True ([bool](Get-LocalUser -Name $user)) 'local account exists'
+Assert-True ((Get-State).CreatedUser -eq $true) 'state records that the account was created'
+$hidden = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList' -Name $user -ErrorAction SilentlyContinue
+Assert-True ($null -ne $hidden) 'account hidden from the sign-in screen'
+$state = Get-State
 
 Write-Host '--- share'
 New-Item -ItemType Directory -Path $folder -Force | Out-Null
